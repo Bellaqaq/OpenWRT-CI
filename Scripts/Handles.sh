@@ -38,3 +38,7 @@ FIX "theme-aurora" "$AURORA_PATH" find "$AURORA_PATH" -type f -name '*.template'
 #修改natmapt菜单位置
 NATMAPT_FILE="$PACKAGE_PATH/luci-app-natmapt/root/usr/share/luci/menu.d/luci-app-natmap.json"
 FIX "natmapt" "$NATMAPT_FILE" sed -i "s/network/services/g" "$NATMAPT_FILE"
+
+#适配新版LuCI导致的router-tool上游补丁上下文变化
+ROUTER_TOOL_PATCHES="$PACKAGE_PATH/emortal/luci-app-router-tool/patches"
+FIX "router-tool-patches" "$ROUTER_TOOL_PATCHES" python3 "$GITHUB_WORKSPACE/.github/scripts/fix-router-tool-patches.py" "$FEEDS_PATH" "$ROUTER_TOOL_PATCHES"
