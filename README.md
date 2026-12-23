@@ -48,7 +48,7 @@ https://drive.wrt.moe/uboot/mediatek
 
 固件信息里的时间为编译开始的时间，方便核对上游源码提交时间。
 
-MEDIATEK系列、QUALCOMMAX系列、ROCKCHIP系列、X86系列。
+当前仓库的自动编译只保留 QUALCOMMAX / IPQ60XX 的两个配置。
 
 # ZN-M2 重编译说明
 
@@ -69,7 +69,7 @@ MEDIATEK系列、QUALCOMMAX系列、ROCKCHIP系列、X86系列。
    - **PACKAGE**：不需要额外插件时留空；需要时按 `CONFIG_PACKAGE_插件名=y` 填写，多个用 `\n` 分隔。
    - **TEST**：默认值为 `true`，只输出配置文件、不编译固件；要生成固件必须改为 `false`。
 3. 点击 **Run workflow** 后等待任务结束。
-4. 编译完成后，在仓库的 **Releases** 页面找到本次运行创建的标签（形如 `ZN-M2-VIKINGYFY-owrt-<日期>`），下载其中的 `zn_m2` 镜像。固件文件名包含 `qualcommax-ipq60xx-zn_m2-squashfs`；文件名中的 `WIFI-none` 只是根据配置名生成的标签，`ZN-M2` 配置保持默认 Wi-Fi 驱动，不会关闭 Wi-Fi。
+4. 编译完成后，在仓库的 **Releases** 页面找到本次运行创建的标签（形如 `ZN-M2-VIKINGYFY-owrt-<日期>`），下载其中的 `zn_m2` 镜像。固件文件名包含 `qualcommax-ipq60xx-zn_m2-squashfs` 和 `-none-` 片段；`none` 只是根据配置名生成的标签，`ZN-M2` 配置保持默认 Wi-Fi 驱动，不会关闭 Wi-Fi。
 5. 需要排查构建问题时，可下载 `TEST=false` 运行的 **Artifacts** 中的 `build-reports-ZN-M2-VIKINGYFY-<尝试次数>`（保留 7 天）。
 
 `TEST=true` 时不会执行 `make download` 和固件编译；确认配置无误后，必须用 `TEST=false` 再运行一次才能得到固件。
