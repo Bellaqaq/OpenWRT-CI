@@ -4,9 +4,6 @@
 name: Auto-Clean
 
 on:
-  #自动清理：每半个月（每月1号和15号）
-  schedule:
-    - cron: 21 21 1,15 * *
   #手动清理
   workflow_dispatch:
 

@@ -26,7 +26,6 @@ on:
           - MEDIATEK-WIFI-YES
           - ROCKCHIP
           - X86
-          - ZN-M2
           - TEST
       SOURCE:
         default: 'VIKINGYFY/immortalwrt'
@@ -42,13 +41,8 @@ on:
       PACKAGE:
         required: false
         type: string
-      KMODS:
-        description: '同时独立打包全量内核模块，不加入固件。'
-        default: true
-        required: true
-        type: boolean
       TEST:
-        description: '仅输出配置文件，不编译固件；默认开启，需要固件时改为 false。'
+        description: '仅输出配置文件，不编译固件。'
         default: true
         required: true
         type: boolean
@@ -85,7 +79,5 @@ jobs:
       WRT_SOURCE: ${{inputs.SOURCE}}
       #插件调整
       WRT_PACKAGE: ${{inputs.PACKAGE}}
-      #独立打包全量内核模块
-      WRT_KMODS: ${{inputs.KMODS || false}}
       #仅输出配置文件
       WRT_TEST: ${{inputs.TEST || false}}
