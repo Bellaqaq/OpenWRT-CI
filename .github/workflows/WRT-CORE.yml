@@ -44,6 +44,11 @@ on:
         required: false
         default: false
         type: boolean
+      WRT_KMODS:
+        description: 固件编译完成后，额外编译并打包全量 kmod，不加入固件
+        required: false
+        default: false
+        type: boolean
 
 env:
   GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
@@ -59,6 +64,7 @@ env:
   WRT_SOURCE: ${{inputs.WRT_SOURCE}}
   WRT_PACKAGE: ${{inputs.WRT_PACKAGE}}
   WRT_TEST: ${{inputs.WRT_TEST}}
+  WRT_KMODS: ${{inputs.WRT_KMODS}}
 
 jobs:
   core:
@@ -237,6 +243,21 @@ jobs:
           path: ./build-reports/
           retention-days: 7
 
+      - name: Package All Kernel Modules
+        if: ${{ !inputs.WRT_TEST && inputs.WRT_KMODS }}
+        run: |
+          cd ./wrt/
+
+          $GITHUB_WORKSPACE/.github/scripts/package-all-kmods.sh
+
+      - name: Upload All Kernel Modules
+        if: ${{ !inputs.WRT_TEST && inputs.WRT_KMODS }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: all-kmods-${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{github.run_attempt}}
+          path: ./kmod-upload/*.tar.gz
+          retention-days: 7
+
       - name: Save Build Cache
         if: ${{ !inputs.WRT_TEST && success() && steps.cache-restore.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@main
@@ -283,6 +304,10 @@ jobs:
             make clean -j$(nproc)
           fi
 
+          if [[ "$WRT_TEST" != 'true' && "$WRT_KMODS" == 'true' ]]; then
+            cp -f "$GITHUB_WORKSPACE"/kmod-upload/*.tar.gz ./upload/
+          fi
+
       - name: Release Firmware
         uses: softprops/action-gh-release@master
         with:
@@ -298,6 +323,8 @@ jobs:
             源码：${{env.WRT_REPO}}
             分支：${{env.WRT_BRANCH}}
             提交：${{env.WRT_HASH}}
+
+            如启用了 KMODS，附件中的 kmods-*.tar.gz 是独立的全量内核模块包，未安装到固件。
 
             配置：${{env.WRT_CONFIG}}
             平台：${{env.WRT_TARGET}}

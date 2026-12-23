@@ -67,16 +67,18 @@ https://drive.wrt.moe/uboot/mediatek
    - **SOURCE**：`VIKINGYFY/immortalwrt`
    - **BRANCH**：`owrt`
    - **PACKAGE**：不需要额外插件时留空；需要时按 `CONFIG_PACKAGE_插件名=y` 填写，多个用 `\n` 分隔。
+   - **KMODS**：默认 `true`。固件按原配置编译完成后，再单独编译全部可用的内核模块；这些模块不会加入固件。
    - **TEST**：默认值为 `true`，只输出配置文件、不编译固件；要生成固件必须改为 `false`。
 3. 点击 **Run workflow** 后等待任务结束。
 4. 编译完成后，在仓库的 **Releases** 页面找到本次运行创建的标签（形如 `ZN-M2-VIKINGYFY-owrt-<日期>`），下载其中的 `zn_m2` 镜像。固件文件名包含 `qualcommax-ipq60xx-zn_m2-squashfs` 和 `-none-` 片段；这里使用专用配置关闭 Wi-Fi 驱动，不需要配置无线。
-5. 需要排查构建问题时，可下载 `TEST=false` 运行的 **Artifacts** 中的 `build-reports-ZN-M2-VIKINGYFY-<尝试次数>`（保留 7 天）。
+5. `KMODS=true` 时，同一个 Release 还会附带 `kmods-ZN-M2-VIKINGYFY-owrt-<日期>.tar.gz`。压缩包内是本次内核版本对应的 `kmod-*` 和 `kernel*` 原始 `.ipk`/`.apk` 包，供需要时单独安装；它们不会安装进本次固件。不需要时可把 **KMODS** 改为 `false`。
+6. 需要排查构建问题时，可下载 `TEST=false` 运行的 **Artifacts** 中的 `build-reports-ZN-M2-VIKINGYFY-<尝试次数>`；全量内核模块压缩包也作为 `all-kmods-ZN-M2-VIKINGYFY-<尝试次数>` 单独保留 7 天。
 
 `TEST=true` 时不会执行 `make download` 和固件编译；确认配置无误后，必须用 `TEST=false` 再运行一次才能得到固件。
 
 ## 全矩阵手动编译
 
-**QCA-ALL** 也支持手动运行，其矩阵包含 `IPQ60XX-WIFI-YES` 和 `IPQ60XX-WIFI-NO`，两者都包含 `zn_m2`。它的 `TEST` 输入默认是 `false`，会直接编译；只想确认配置时请手动改为 `true`。只编译 `zn_m2` 时优先使用上面的 **WRT-TEST**，可减少无关设备的编译时间。
+**QCA-ALL** 也支持手动运行，其矩阵包含 `IPQ60XX-WIFI-YES` 和 `IPQ60XX-WIFI-NO`，两者都包含 `zn_m2`。它的 `TEST` 输入默认是 `false`，会直接编译；只想确认配置时请手动改为 `true`。它的 **KMODS** 默认是 `false`，需要全量内核模块包时手动改为 `true`。只编译 `zn_m2` 时优先使用上面的 **WRT-TEST**，可减少无关设备的编译时间。
 
 ## 下载与刷写
 

@@ -23,6 +23,11 @@ on:
         default: false
         required: false
         type: boolean
+      KMODS:
+        description: '固件编译完成后，额外打包全量内核模块，不加入固件。'
+        default: false
+        required: false
+        type: boolean
 
 #CI权限
 permissions: write-all
@@ -64,5 +69,7 @@ jobs:
       WRT_SOURCE: ${{matrix.SOURCE}}
       #插件调整
       WRT_PACKAGE: ${{inputs.PACKAGE}}
+      #独立打包全量内核模块
+      WRT_KMODS: ${{inputs.KMODS || false}}
       #仅输出配置文件
       WRT_TEST: ${{inputs.TEST || false}}
