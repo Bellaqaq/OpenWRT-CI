@@ -48,11 +48,16 @@ https://drive.wrt.moe/uboot/mediatek
 
 固件信息里的时间为编译开始的时间，方便核对上游源码提交时间。
 
-当前仓库只保留 `ZN-M2` 的正式构建入口。
+当前仓库只保留 `ZN-M2` 的正式构建入口，并提供标准版和内核 eBPF/DAE 版。
 
 # ZN-M2 重编译说明
 
-正式构建使用 **QCA-ALL**。它的矩阵只包含 `ZN-M2`，固定源码为 `VIKINGYFY/immortalwrt` 的 `owrt` 分支，目标为 `qualcommax / ipq60xx / zn_m2`。`Config/ZN-M2.txt` 按本机用途关闭 ath/ath11k 驱动和无线固件，生成不含 Wi-Fi 支持的固件。
+正式构建使用 **QCA-ALL**，固定源码为 `VIKINGYFY/immortalwrt` 的 `owrt` 分支，目标是 `qualcommax / ipq60xx / zn_m2`：
+
+- `ZN-M2`：标准版，使用 `Config/ZN-M2.txt`，不启用内核 eBPF/DAE 支持。
+- `ZN-M2-DAE`：内核版，使用 `Config/ZN-M2-DAE.txt`，启用 BTF、BPF events、cgroup BPF、XDP sockets 和 DAE 所需 kmod，并安装上游 `dae` 与 `luci-app-dae`。
+
+两个配置都按本机用途关闭 ath/ath11k 驱动和无线固件，生成不含 Wi-Fi 支持的固件。
 
 **WRT-TEST** 仅用于临时配置测试，不用于 ZN-M2 的正式固件或全量 kmod 打包。
 
