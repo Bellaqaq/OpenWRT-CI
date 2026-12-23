@@ -26,6 +26,7 @@ on:
           - MEDIATEK-WIFI-YES
           - ROCKCHIP
           - X86
+          - ZN-M2
           - TEST
       SOURCE:
         default: 'VIKINGYFY/immortalwrt'
@@ -42,7 +43,7 @@ on:
         required: false
         type: string
       TEST:
-        description: '仅输出配置文件，不编译固件。'
+        description: '仅输出配置文件，不编译固件；默认开启，需要固件时改为 false。'
         default: true
         required: true
         type: boolean
