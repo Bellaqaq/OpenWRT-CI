@@ -71,7 +71,7 @@ https://drive.wrt.moe/uboot/mediatek
    - **KMODS**：默认 `true`。固件按原配置编译完成后，再单独编译全部可用的内核模块；这些模块不会加入固件。
    - **TEST**：默认 `false`，直接生成固件；只想检查配置时可改为 `true`。
 3. 点击 **Run workflow** 后等待任务结束。
-4. 编译完成后，在仓库的 **Releases** 页面找到本次运行创建的标签（形如 `ZN-M2-VIKINGYFY-owrt-<日期>`），下载其中的 `zn_m2` 镜像。固件文件名包含 `qualcommax-ipq60xx-zn_m2-squashfs` 和 `-none-` 片段；这里使用专用配置关闭 Wi-Fi 驱动，不需要配置无线。
+4. 编译完成后，在仓库的 **Releases** 页面找到标题带 `-无WiFi` 后缀的发布（标签形如 `ZN-M2-VIKINGYFY-owrt-<日期>`，标题与正文首行均标注无 Wi-Fi 构建），下载其中的 `zn_m2` 镜像。固件文件名包含 `qualcommax-ipq60xx-zn_m2-squashfs` 和 `-none-` 片段；这里使用专用配置关闭 Wi-Fi 驱动，不需要配置无线。
 5. `KMODS=true` 时，同一个 Release 还会附带 `kmods-ZN-M2-VIKINGYFY-owrt-<日期>.tar.gz`。压缩包内是本次内核版本对应的 `kmod-*` 和 `kernel*` 原始 `.ipk`/`.apk` 包，供需要时单独安装；它们不会安装进本次固件。不需要时可把 **KMODS** 改为 `false`。
 6. 需要排查构建问题时，可下载 `TEST=false` 运行的 **Artifacts** 中的 `build-reports-ZN-M2-VIKINGYFY-<尝试次数>`；全量内核模块压缩包也作为 `all-kmods-ZN-M2-VIKINGYFY-<尝试次数>` 单独保留 7 天。
 

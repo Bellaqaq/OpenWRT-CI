@@ -49,6 +49,11 @@ on:
         required: false
         default: false
         type: boolean
+      WRT_NO_WIFI:
+        description: 无 Wi-Fi 构建，在 Release 标题与说明中明确标注
+        required: false
+        default: false
+        type: boolean
 
 env:
   GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
@@ -301,13 +306,14 @@ jobs:
         uses: softprops/action-gh-release@master
         with:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
+          name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}${{inputs.WRT_NO_WIFI && '-无WiFi' || ''}}
           files: ./wrt/upload/*.*
           body: |
-            这是个平台固件包，内含多个设备！
+            ${{inputs.WRT_NO_WIFI && '【无 Wi-Fi 构建】本固件已关闭 ath/ath11k 无线驱动与无线固件，请使用有线网络或外接 USB 无线网卡。' || '这是个平台固件包，内含多个设备！'}}
             请注意选择你需要的设备固件！
             不要问，刷就完事了！
 
-            全系带开源硬件加速，别问了！
+            ${{inputs.WRT_NO_WIFI && '构建类型：无 Wi-Fi 构建' || '全系带开源硬件加速，别问了！'}}
 
             源码：${{env.WRT_REPO}}
             分支：${{env.WRT_BRANCH}}
@@ -321,8 +327,8 @@ jobs:
             登录地址：${{env.WRT_IP}}
             登录密码：${{env.WRT_PW}}
 
-            WIFI名称：${{env.WRT_SSID}}
-            WIFI密码：${{env.WRT_WORD}}
+            无线网络：${{inputs.WRT_NO_WIFI && '无（无 Wi-Fi 构建）' || '支持，默认信息如下'}}
+            ${{inputs.WRT_NO_WIFI && '' || format('WIFI名称：{0} / WIFI密码：{1}', env.WRT_SSID, env.WRT_WORD)}}
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}

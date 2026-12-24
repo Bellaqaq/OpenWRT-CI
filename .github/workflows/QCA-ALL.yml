@@ -66,5 +66,7 @@ jobs:
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       #独立打包全量内核模块
       WRT_KMODS: ${{inputs.KMODS || false}}
+      #无 Wi-Fi 构建（当前矩阵 ZN-M2 / ZN-M2-DAE 均关闭无线驱动）
+      WRT_NO_WIFI: true
       #仅输出配置文件
       WRT_TEST: ${{inputs.TEST || false}}
