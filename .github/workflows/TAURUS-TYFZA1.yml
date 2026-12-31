@@ -12,6 +12,8 @@ on:
       - main
     paths:
       - '.github/workflows/TAURUS-TYFZA1.yml'
+      - 'Config/TAURUS-TYFZA1-*.txt'
+      - 'Scripts/TAURUS-TYFZA1-*.sh'
   workflow_dispatch:
     inputs:
       THEME:
