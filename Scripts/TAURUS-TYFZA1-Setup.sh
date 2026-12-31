@@ -52,9 +52,34 @@ cfg_n() {
 cfg_y CONFIG_PACKAGE_zoneinfo-asia
 cfg_y CONFIG_PACKAGE_iw
 
-# 预编译 Rust 工具链（对齐上游「强制目标平台与机型」步骤）：
-# PON 的 pon-omcid 与 openwrt-fttr 均含 Rust 代码，避免源码编译 LLVM 多耗时 ~114 分钟。
-sed -i -E '/^#? ?CONFIG_(RUST_TOOLCHAINOPTS|RUST_TOOLCHAIN_NONE|RUST_TOOLCHAIN_BUILD|RUST_TOOLCHAIN_PREBUILT|RUST_TOOLCHAIN_HOST|USE_RUST_BUILD|USE_RUST_PREBUILT|USE_RUST_HOST|USE_RUST_TOOLCHAIN|KERNEL_RUST|BUILD_BINDGEN|USE_CBINDGEN|USE_CORROSION)[= ]/d' .config
+# Rust 工具链：使用宿主 rustup（指定版本 + 预装 aarch64-unknown-linux-musl 标准库）→ CONFIG_RUST_TOOLCHAIN_HOST。
+# 不用 RUST_TOOLCHAIN_PREBUILT 的原因：PREBUILT 只把 x86_64 宿主的 rust-std 装进 staging_dir/host，
+# 而 rtl9617c-pon-control 手写 cargo build --target aarch64-unknown-linux-musl 又不传 --sysroot，
+# 导致在 staging_dir/host 下找不到 core/std（E0463）。
+# 改用 RUST_TOOLCHAIN_HOST 会把 rustup 整个 lib/（含官方预编译目标 std）复制到 staging_dir/host，
+# pon-control 与标准 rust-package.mk 包（走 libstd-rust）两条路径都能直接编过，且不触发 LLVM 源码编译。
+export PATH="$HOME/.cargo/bin:$PATH"
+sed -i -E '/^#? ?CONFIG_(RUST_TOOLCHAINOPTS|RUST_TOOLCHAIN_NONE|RUST_TOOLCHAIN_BUILD|RUST_TOOLCHAIN_PREBUILT|RUST_TOOLCHAIN_HOST|RUST_TOOLCHAIN_HOST_PATH|USE_RUST_BUILD|USE_RUST_PREBUILT|USE_RUST_HOST|USE_RUST_TOOLCHAIN|KERNEL_RUST|BUILD_BINDGEN|USE_CBINDGEN|USE_CORROSION)[= ]/d' .config
+
+RUST_VER=$(sed -n 's/^RUST_VERSION:=//p' include/rust-values.mk 2>/dev/null | head -1 | tr -d ' \t\r')
+[ -n "$RUST_VER" ] || RUST_VER="1.99.1"
+
+if ! command -v rustup >/dev/null 2>&1; then
+	echo "::error::未找到 rustup，无法安装 Rust ${RUST_VER} 宿主工具链及 aarch64-unknown-linux-musl target" >&2
+	exit 1
+fi
+
+echo "安装 rustup 工具链 ${RUST_VER} 并添加 aarch64-unknown-linux-musl target..."
+rustup toolchain install "$RUST_VER" --profile minimal --no-self-update
+rustup target add --toolchain "$RUST_VER" aarch64-unknown-linux-musl
+
+RUST_HOST_SYSROOT=$(rustup run "$RUST_VER" rustc --print sysroot)
+RUST_HOST_SYSROOT=$(cd "$RUST_HOST_SYSROOT" && pwd -P)
+if [ ! -x "$RUST_HOST_SYSROOT/bin/rustc" ] || [ ! -d "$RUST_HOST_SYSROOT/lib/rustlib/aarch64-unknown-linux-musl/lib" ]; then
+	echo "::error::Rust sysroot 校验失败: $RUST_HOST_SYSROOT（缺 rustc 或 aarch64-unknown-linux-musl std）" >&2
+	exit 1
+fi
+
 cfg_y CONFIG_DEVEL
 cfg_y CONFIG_CCACHE
 cfg_del CONFIG_CCACHE_DIR
@@ -62,19 +87,16 @@ echo 'CONFIG_CCACHE_DIR=""' >> .config
 echo "CONFIG_RUST_TOOLCHAINOPTS=y" >> .config
 echo "# CONFIG_RUST_TOOLCHAIN_NONE is not set" >> .config
 echo "# CONFIG_RUST_TOOLCHAIN_BUILD is not set" >> .config
-echo "CONFIG_RUST_TOOLCHAIN_PREBUILT=y" >> .config
-echo "# CONFIG_RUST_TOOLCHAIN_HOST is not set" >> .config
-echo "CONFIG_USE_RUST_PREBUILT=y" >> .config
+echo "# CONFIG_RUST_TOOLCHAIN_PREBUILT is not set" >> .config
+echo "CONFIG_RUST_TOOLCHAIN_HOST=y" >> .config
+echo "CONFIG_USE_RUST_HOST=y" >> .config
 echo "CONFIG_USE_RUST_TOOLCHAIN=y" >> .config
+echo "CONFIG_RUST_TOOLCHAIN_HOST_PATH=\"${RUST_HOST_SYSROOT}\"" >> .config
 echo "# CONFIG_KERNEL_RUST is not set" >> .config
 echo "# CONFIG_BUILD_BINDGEN is not set" >> .config
 echo "# CONFIG_USE_CBINDGEN is not set" >> .config
 echo "# CONFIG_USE_CORROSION is not set" >> .config
-
-# 宿主 rustup 添加 musl target（供包内 host cargo 调用，参考上游 build-env/action.yml；非致命）
-if command -v rustup >/dev/null 2>&1; then
-	rustup target add aarch64-unknown-linux-musl >/dev/null 2>&1 || true
-fi
+echo "已设置 CONFIG_RUST_TOOLCHAIN_HOST_PATH=$RUST_HOST_SYSROOT (Rust $RUST_VER, 含目标 std)"
 
 # OpenClash 与 dnsmasq 切换（与上游 apply-extra-packages.sh 一致；dnsmasq-full 向下兼容 +dnsmasq）
 if [ "$OC_ON" = "true" ]; then
@@ -144,4 +166,4 @@ exit 0
 EOF
 chmod +x files/etc/uci-defaults/95-tyfza1-defaults
 
-echo "TYFZA1 setup done: IP=$WRT_IP, theme=$WRT_THEME, fttr=$FTTR_ON, openclash=$OC_ON, rust_prebuilt=y"
+echo "TYFZA1 setup done: IP=$WRT_IP, theme=$WRT_THEME, fttr=$FTTR_ON, openclash=$OC_ON, rust_host=y (${RUST_HOST_SYSROOT})"

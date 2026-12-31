@@ -43,13 +43,23 @@ for sym in \
 	"CONFIG_TARGET_DEVICE_taurus_generic_DEVICE_${PROFILE}" \
 	CONFIG_TARGET_ROOTFS_INITRAMFS \
 	CONFIG_CCACHE \
-	CONFIG_USE_RUST_PREBUILT \
+	CONFIG_RUST_TOOLCHAIN_HOST \
+	CONFIG_USE_RUST_HOST \
 	CONFIG_USE_RUST_TOOLCHAIN
 do
 	if ! grep -q "^${sym}=y$" .config; then
 		err "defconfig 后缺少或失效: ${sym}=y"
 	fi
 done
+
+if grep -q '^CONFIG_RUST_TOOLCHAIN_PREBUILT=y$' .config; then
+	err "RUST_TOOLCHAIN_PREBUILT 仍被选中（缺少目标 musl std 会导致 pon-control 报 E0463）"
+fi
+
+HOST_SYSROOT=$(sed -n 's/^CONFIG_RUST_TOOLCHAIN_HOST_PATH="\([^"]*\)"$/\1/p' .config | tail -1)
+if [ -z "$HOST_SYSROOT" ] || [ ! -x "$HOST_SYSROOT/bin/rustc" ] || [ ! -d "$HOST_SYSROOT/lib/rustlib/aarch64-unknown-linux-musl/lib" ]; then
+	err "CONFIG_RUST_TOOLCHAIN_HOST_PATH 无效或缺目标 std: ${HOST_SYSROOT:-<empty>}"
+fi
 
 # 反向校验：只允许 tianyi_tyfza1_2p5g 一台设备被勾选
 EXTRA_DEV=$(grep -oE "^CONFIG_TARGET_DEVICE_taurus_generic_DEVICE_[A-Za-z0-9_.-]+=y" .config \
