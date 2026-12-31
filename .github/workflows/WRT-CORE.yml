@@ -84,6 +84,11 @@ on:
         required: false
         default: 'ubuntu-latest'
         type: string
+      WRT_SKIP_RELEASE:
+        description: 跳过 Release 发布（默认 false 保持原有行为，测试校验可传 true 避免产生空 Release）
+        required: false
+        default: false
+        type: boolean
 
 env:
   GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
@@ -349,6 +354,7 @@ jobs:
           fi
 
       - name: Release Firmware
+        if: ${{ !inputs.WRT_SKIP_RELEASE }}
         uses: softprops/action-gh-release@master
         with:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}

@@ -7,6 +7,11 @@
 name: TAURUS-TYFZA1
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/TAURUS-TYFZA1.yml'
   workflow_dispatch:
     inputs:
       THEME:
@@ -72,12 +77,14 @@ jobs:
       WRT_PACKAGE: ${{ inputs.PACKAGE }}
       WRT_KMODS: ${{ inputs.KMODS || false }}
       WRT_NO_WIFI: false
-      WRT_TEST: ${{ inputs.TEST }}
+      # push 触发（仅本文件变更）时 inputs 为空，自动按 TEST=true、FTTR/OPENCLASH 默认开启运行且不发布 Release
+      WRT_TEST: ${{ github.event_name == 'push' || inputs.TEST }}
+      WRT_SKIP_RELEASE: ${{ github.event_name == 'push' || inputs.TEST }}
       # 光猫不套用路由版 GENERAL.txt（其中关闭 PON feed 且含 SATA/NVMe 等不适用项）
       WRT_USE_GENERAL: false
       WRT_PACKAGES_SCRIPT: Scripts/TAURUS-TYFZA1-Packages.sh
       WRT_SETUP_SCRIPT: Scripts/TAURUS-TYFZA1-Setup.sh
-      WRT_HOOK_ARGS: ${{ format('fttr={0},openclash={1}', inputs.FTTR, inputs.OPENCLASH) }}
+      WRT_HOOK_ARGS: ${{ format('fttr={0},openclash={1}', inputs.FTTR != false, inputs.OPENCLASH != false) }}
       WRT_VERIFY_SCRIPT: Scripts/TAURUS-TYFZA1-Verify.sh
       # 上游明确要求 Ubuntu 24.04 构建 Linux 6.18，避免 ubuntu-latest (26.04) 踩坑
       WRT_RUNS_ON: 'ubuntu-24.04'
