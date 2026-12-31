@@ -54,6 +54,36 @@ on:
         required: false
         default: false
         type: boolean
+      WRT_USE_GENERAL:
+        description: 是否追加 Config/GENERAL.txt（特殊平台如 PON 光猫可关闭）
+        required: false
+        default: true
+        type: boolean
+      WRT_PACKAGES_SCRIPT:
+        description: 自定义拉包脚本（相对仓库根目录路径；传空字符串则跳过 Packages.sh）
+        required: false
+        default: 'Scripts/Packages.sh'
+        type: string
+      WRT_SETUP_SCRIPT:
+        description: 在 Settings.sh 之后、make defconfig 之前执行的机型定制脚本（可选）
+        required: false
+        default: ''
+        type: string
+      WRT_HOOK_ARGS:
+        description: 透传给自定义 Packages / Setup / Verify 脚本的自定义参数字符串
+        required: false
+        default: ''
+        type: string
+      WRT_VERIFY_SCRIPT:
+        description: 在 make defconfig 之后、make clean 之前执行的配置硬校验脚本（可选）
+        required: false
+        default: ''
+        type: string
+      WRT_RUNS_ON:
+        description: 构建使用的 GitHub Runner 标签（上游内核 6.18 建议 ubuntu-24.04）
+        required: false
+        default: 'ubuntu-latest'
+        type: string
 
 env:
   GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
@@ -70,11 +100,16 @@ env:
   WRT_PACKAGE: ${{inputs.WRT_PACKAGE}}
   WRT_TEST: ${{inputs.WRT_TEST}}
   WRT_KMODS: ${{inputs.WRT_KMODS}}
+  WRT_USE_GENERAL: ${{inputs.WRT_USE_GENERAL}}
+  WRT_PACKAGES_SCRIPT: ${{inputs.WRT_PACKAGES_SCRIPT}}
+  WRT_SETUP_SCRIPT: ${{inputs.WRT_SETUP_SCRIPT}}
+  WRT_HOOK_ARGS: ${{inputs.WRT_HOOK_ARGS}}
+  WRT_VERIFY_SCRIPT: ${{inputs.WRT_VERIFY_SCRIPT}}
 
 jobs:
   core:
     name: ${{inputs.WRT_SOURCE}}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.WRT_RUNS_ON }}
     outputs:
       cache_prefix: ${{steps.initialize-values.outputs.cache_prefix}}
       cache_key: ${{steps.clone-code.outputs.cache_key}}
@@ -185,7 +220,11 @@ jobs:
         run: |
           cd ./wrt/
 
-          $GITHUB_WORKSPACE/Scripts/Packages.sh
+          if [ -n "${WRT_PACKAGES_SCRIPT:-}" ] && [ -f "$GITHUB_WORKSPACE/$WRT_PACKAGES_SCRIPT" ]; then
+            bash "$GITHUB_WORKSPACE/$WRT_PACKAGES_SCRIPT"
+          else
+            echo "Custom Packages script skipped: ${WRT_PACKAGES_SCRIPT:-<empty>}"
+          fi
           $GITHUB_WORKSPACE/Scripts/Handles.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-i2c-tools.sh
 
@@ -193,16 +232,23 @@ jobs:
         run: |
           cd ./wrt/
 
-          if [[ "${WRT_CONFIG,,}" == *"test"* ]]; then
+          if [[ "${WRT_CONFIG,,}" == *"test"* ]] || [[ "${WRT_USE_GENERAL,,}" != "true" ]]; then
             cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt >> .config
           else
             cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
           fi
 
           $GITHUB_WORKSPACE/Scripts/Settings.sh
+          if [ -n "${WRT_SETUP_SCRIPT:-}" ] && [ -f "$GITHUB_WORKSPACE/$WRT_SETUP_SCRIPT" ]; then
+            bash "$GITHUB_WORKSPACE/$WRT_SETUP_SCRIPT"
+          fi
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
-          make defconfig -j$(nproc) && make clean -j$(nproc)
+          make defconfig -j$(nproc)
+          if [ -n "${WRT_VERIFY_SCRIPT:-}" ] && [ -f "$GITHUB_WORKSPACE/$WRT_VERIFY_SCRIPT" ]; then
+            bash "$GITHUB_WORKSPACE/$WRT_VERIFY_SCRIPT"
+          fi
+          make clean -j$(nproc)
 
       - name: Download Packages
         if: ${{ !inputs.WRT_TEST }}

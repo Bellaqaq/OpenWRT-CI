@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: MIT
+# TYFZA1 2.5G 标准版（紫光同创 FPGA 下行，非 ASIC）ImmortalWrt 构建
+# 上游：crysister/rtl9617c-immortalwrt（taurus / generic，Linux 6.18）
+# 复用 OpenWRT-CI 的 WRT-CORE（缓存、KMODS、Release 命名、TEST 模式），
+# 并对齐上游 crysister 官方 required-packages.txt / taurus.config 与 rtl9617c-packages 接入规范。
+
+name: TAURUS-TYFZA1
+
+on:
+  workflow_dispatch:
+    inputs:
+      THEME:
+        description: '默认 LuCI 主题'
+        default: 'vantage'
+        required: true
+        type: choice
+        options:
+          - vantage
+          - argon
+      IP:
+        description: '默认 LAN IP'
+        default: '192.168.10.1'
+        required: true
+        type: string
+      BRANCH:
+        description: '上游源码分支（默认 master）'
+        default: 'master'
+        required: true
+        type: string
+      FTTR:
+        description: '内置 TYFZA1 FTTR 全套（openwrt-fttr + luci-app-fttr + kmod-tyfza1-cane-fpga，上游默认开启）'
+        default: true
+        required: true
+        type: boolean
+      OPENCLASH:
+        description: '内置 OpenClash（自动切换 dnsmasq-full 兼容 +dnsmasq 依赖；关闭则走普通 dnsmasq）'
+        default: true
+        required: true
+        type: boolean
+      PACKAGE:
+        description: '手动追加/覆盖配置，多个请用\n符号隔开（例如再加 CONFIG_PACKAGE_luci-app-frpc=y 或 CONFIG_PACKAGE_luci-app-zerotier=y）'
+        required: false
+        type: string
+      TEST:
+        description: '仅跑到 defconfig + 包/机型硬校验（强烈推荐第一次先 true 验证）'
+        default: true
+        required: true
+        type: boolean
+      KMODS:
+        description: '固件编译完成后，额外打包全量内核模块，不加入固件'
+        default: false
+        required: false
+        type: boolean
+
+permissions: write-all
+
+jobs:
+  taurus-tyfza1:
+    name: TYFZA1-2P5G-FPGA
+    uses: ./.github/workflows/WRT-CORE.yml
+    with:
+      WRT_CONFIG: TAURUS-TYFZA1-2P5G-WIFI-YES
+      WRT_THEME: ${{ inputs.THEME || 'vantage' }}
+      WRT_NAME: OWRT
+      WRT_SSID: OWRT
+      WRT_WORD: '12345678'
+      WRT_IP: ${{ inputs.IP || '192.168.10.1' }}
+      WRT_PW: 无
+      WRT_REPO: https://github.com/crysister/rtl9617c-immortalwrt.git
+      WRT_BRANCH: ${{ inputs.BRANCH || 'master' }}
+      WRT_SOURCE: crysister/rtl9617c-immortalwrt
+      WRT_PACKAGE: ${{ inputs.PACKAGE }}
+      WRT_KMODS: ${{ inputs.KMODS || false }}
+      WRT_NO_WIFI: false
+      WRT_TEST: ${{ inputs.TEST }}
+      # 光猫不套用路由版 GENERAL.txt（其中关闭 PON feed 且含 SATA/NVMe 等不适用项）
+      WRT_USE_GENERAL: false
+      WRT_PACKAGES_SCRIPT: Scripts/TAURUS-TYFZA1-Packages.sh
+      WRT_SETUP_SCRIPT: Scripts/TAURUS-TYFZA1-Setup.sh
+      WRT_HOOK_ARGS: ${{ format('fttr={0},openclash={1}', inputs.FTTR, inputs.OPENCLASH) }}
+      WRT_VERIFY_SCRIPT: Scripts/TAURUS-TYFZA1-Verify.sh
+      # 上游明确要求 Ubuntu 24.04 构建 Linux 6.18，避免 ubuntu-latest (26.04) 踩坑
+      WRT_RUNS_ON: 'ubuntu-24.04'
