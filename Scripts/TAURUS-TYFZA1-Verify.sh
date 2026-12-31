@@ -26,6 +26,10 @@ hook_flag() {
 }
 FTTR_ON=$(hook_flag fttr true)
 OC_ON=$(hook_flag openclash true)
+# 与 Setup.sh 保持一致的布尔归一化，非 true/false 回退为 true
+[ "$FTTR_ON" = "false" ] || FTTR_ON=true
+[ "$OC_ON" = "false" ] || OC_ON=true
+echo "::notice::TYFZA1 Verify 生效开关: fttr=$FTTR_ON, openclash=$OC_ON (WRT_HOOK_ARGS=$WRT_HOOK_ARGS)"
 
 FAIL=0
 err() { echo "::error::$*" >&2; FAIL=1; }

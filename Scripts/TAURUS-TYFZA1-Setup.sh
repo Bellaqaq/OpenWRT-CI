@@ -25,6 +25,10 @@ hook_flag() {
 }
 FTTR_ON=$(hook_flag fttr true)
 OC_ON=$(hook_flag openclash true)
+# 参数值兜底：仅接受明确的 true/false，空串或异常值回退到默认开启，避免静默漏掉 FTTR/OpenClash
+[ "$FTTR_ON" = "false" ] || FTTR_ON=true
+[ "$OC_ON" = "false" ] || OC_ON=true
+echo "::notice::TYFZA1 Setup 生效开关: fttr=$FTTR_ON, openclash=$OC_ON (WRT_HOOK_ARGS=$WRT_HOOK_ARGS)"
 
 [[ "$WRT_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid WRT_IP: $WRT_IP" >&2; exit 1; }
 [[ "$WRT_THEME" =~ ^[a-z0-9-]+$ ]] || { echo "Invalid WRT_THEME: $WRT_THEME" >&2; exit 1; }

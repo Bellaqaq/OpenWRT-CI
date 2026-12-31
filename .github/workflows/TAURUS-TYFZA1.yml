@@ -86,7 +86,8 @@ jobs:
       WRT_USE_GENERAL: false
       WRT_PACKAGES_SCRIPT: Scripts/TAURUS-TYFZA1-Packages.sh
       WRT_SETUP_SCRIPT: Scripts/TAURUS-TYFZA1-Setup.sh
-      WRT_HOOK_ARGS: ${{ format('fttr={0},openclash={1}', inputs.FTTR != false, inputs.OPENCLASH != false) }}
+      # 注意不能用 inputs.FTTR != false（null 与 false 都会强转为数字 0，导致 push 触发时误判为 false）
+      WRT_HOOK_ARGS: ${{ format('fttr={0},openclash={1}', github.event_name == 'push' || inputs.FTTR == true, github.event_name == 'push' || inputs.OPENCLASH == true) }}
       WRT_VERIFY_SCRIPT: Scripts/TAURUS-TYFZA1-Verify.sh
       # 上游明确要求 Ubuntu 24.04 构建 Linux 6.18，避免 ubuntu-latest (26.04) 踩坑
       WRT_RUNS_ON: 'ubuntu-24.04'
